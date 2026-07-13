@@ -1,6 +1,5 @@
-import JSZip from 'jszip';
 import { NextRequest, NextResponse } from 'next/server';
-import { generateChunkFiles } from '@/lib/chunk';
+import { generateSingleMarkdown } from '@/lib/chunk';
 import { parseExcelToQARows } from '@/lib/excel';
 
 export const runtime = 'nodejs';
@@ -31,21 +30,20 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const chunkFiles = generateChunkFiles(rows);
+    const markdownContent = generateSingleMarkdown(rows);
 
-    const zip = new JSZip();
-    chunkFiles.forEach((chunkFile) => {
-      zip.file(chunkFile.fileName, chunkFile.content);
-    });
+    const originalName = file.name;
+    const dotIndex = originalName.lastIndexOf('.');
+    const baseName = dotIndex !== -1 ? originalName.substring(0, dotIndex) : 'chunks';
+    const outputFileName = `${baseName}.md`;
+    const encodedFileName = encodeURIComponent(outputFileName);
 
-    const zipBuffer = await zip.generateAsync({ type: 'nodebuffer' });
-
-    return new NextResponse(zipBuffer, {
+    return new NextResponse(markdownContent, {
       status: 200,
       headers: {
-        'Content-Type': 'application/zip',
-        'Content-Disposition': 'attachment; filename="chunks.zip"',
-        'X-Chunk-Count': String(chunkFiles.length),
+        'Content-Type': 'text/markdown; charset=utf-8',
+        'Content-Disposition': `attachment; filename*=UTF-8''${encodedFileName}`,
+        'X-Chunk-Count': String(rows.length),
       },
     });
   } catch (error) {

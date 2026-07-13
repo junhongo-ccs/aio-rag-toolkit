@@ -1,0 +1,8 @@
+{
+  "name": "AIO / RAG Toolkit",
+  "description": "AIO対策エディタと社内RAG構築ツールを一体化した、チャンク最適化ツール",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

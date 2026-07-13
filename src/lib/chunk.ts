@@ -15,6 +15,40 @@ function toSafeSlug(text: string, index: number): string {
   return base ? `chunk_${padded}_${base}` : `chunk_${padded}`;
 }
 
+export function generateSingleMarkdown(
+  rows: QARow[],
+  options?: { updatedDate?: string },
+): string {
+  const updatedDate =
+    options?.updatedDate ?? new Date().toISOString().slice(0, 10);
+
+  const sections = rows.map((row) => {
+    const metaLines = [];
+    if (row.category) {
+      metaLines.push(`- **カテゴリ**: ${row.category}`);
+    }
+    metaLines.push(`- **更新日**: ${updatedDate}`);
+
+    return [
+      `## ${row.question}`,
+      metaLines.join('\n'),
+      '',
+      row.answer,
+    ].join('\n');
+  });
+
+  return [
+    '# Q&Aナレッジベース',
+    '',
+    '---',
+    `作成日: ${updatedDate}`,
+    '---',
+    '',
+    sections.join('\n\n---\n\n'),
+    '',
+  ].join('\n');
+}
+
 /**
  * Q&A行を、DifyなどのRAGが抾いやすい形式の
  * 1Q&A=1チャンク(mdファイル)に変換する。
