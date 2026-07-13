@@ -1,21 +1,12 @@
 import Link from 'next/link';
+import { SiteLogoLink } from '@/components/site-logo-link';
 
 export default function HomePage() {
   return (
     <main className="flex min-h-screen flex-col">
       {/* ヘッダー: 8pxグリッド基本(高さ64px, 上下パディング16px) */}
-      <header className="flex h-16 items-center justify-between border-b border-slate-200">
-        <h1 className="text-lg font-semibold tracking-tight">
-          AIO / RAG Toolkit
-        </h1>
-        <nav className="flex gap-6 text-sm text-slate-600">
-          <Link href="/aio" className="font-medium text-brand-600 hover:underline">
-            AIOエディタ・JSON-LD生成
-          </Link>
-          <Link href="/rag" className="font-medium text-brand-600 hover:underline">
-            RAG構築ツール
-          </Link>
-        </nav>
+      <header className="flex items-center border-b border-slate-200 py-3">
+        <SiteLogoLink />
       </header>
 
       {/* コンテンツ本体: 1920x1080基準で間延びしない密度を意識 */}

@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import { Breadcrumb } from '@/components/breadcrumb';
+import { SiteLogoLink } from '@/components/site-logo-link';
 
 type Tab = 'faq' | 'article';
 type Mode = 'ai' | 'manual';
@@ -151,14 +153,18 @@ export default function AioGeneratorPage() {
 
   return (
     <main className="flex min-h-screen flex-col pb-12">
-      <header className="flex h-16 items-center justify-between border-b border-slate-200">
-        <h1 className="text-lg font-semibold tracking-tight text-slate-800">
-          AIO & SEO 構造化データ (JSON-LD) ジェネレーター (フェーズ5)
-        </h1>
-        <a href="/" className="text-sm font-medium text-brand-600 hover:underline">
-          &larr; ホームへ戻る
-        </a>
+      <header className="flex items-center border-b border-slate-200 py-3">
+        <SiteLogoLink />
       </header>
+
+      <div className="py-4">
+        <Breadcrumb
+          items={[
+            { label: 'ホーム', href: '/' },
+            { label: 'AIOエディタ・JSON-LD生成' },
+          ]}
+        />
+      </div>
 
       {/* タブ */}
       <div className="mt-6 flex border-b border-slate-200">
