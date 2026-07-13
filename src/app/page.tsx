@@ -1,3 +1,5 @@
+import Link from 'next/link';
+
 export default function HomePage() {
   return (
     <main className="flex min-h-screen flex-col">
@@ -8,7 +10,9 @@ export default function HomePage() {
         </h1>
         <nav className="flex gap-6 text-sm text-slate-600">
           <span className="cursor-not-allowed opacity-50">AIOエディタ</span>
-          <span className="cursor-not-allowed opacity-50">RAG構築ツール</span>
+          <Link href="/rag" className="font-medium text-brand-600 hover:underline">
+            RAG構築ツール
+          </Link>
         </nav>
       </header>
 
@@ -24,16 +28,22 @@ export default function HomePage() {
         </div>
         <div className="rounded-lg border border-slate-200 bg-white p-6">
           <h2 className="mb-2 text-base font-semibold">
-            ② RAG構築ツール(準備中)
+            ② RAG構築ツール
           </h2>
-          <p className="text-sm text-slate-600">
-            Excel/URLクロールからチャンク化・Dify連携までを行う機能を、フェーズ1〜4で実装予定です。
+          <p className="mb-4 text-sm text-slate-600">
+            Excel &rarr; チャンク化(md)変換機能を利用できます。URLクロール・Dify連携は今後追加予定です。
           </p>
+          <Link
+            href="/rag"
+            className="inline-block rounded-md bg-brand-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700"
+          >
+            RAG構築ツールを開く
+          </Link>
         </div>
       </section>
 
       <footer className="border-t border-slate-200 py-4 text-center text-xs text-slate-400">
-        フェーズ0: 雛形構築完了(Next.js + TypeScript + Tailwind CSS)
+        フェーズ1: Excel &rarr; mdチャンク化機能 実装完了
       </footer>
     </main>
   );
