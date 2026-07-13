@@ -14,6 +14,13 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    if (type !== 'faq' && type !== 'article') {
+      return NextResponse.json(
+        { error: `対応していないタイプです（type: ${type}）。'faq' または 'article' を指定してください。` },
+        { status: 400 }
+      );
+    }
+
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
       return NextResponse.json(

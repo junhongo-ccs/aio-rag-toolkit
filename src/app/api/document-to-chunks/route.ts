@@ -38,21 +38,26 @@ export async function POST(req: NextRequest) {
     });
 
     const currentDate = new Date().toISOString().slice(0, 10);
+
+    const EXT_MIME_MAP: Record<string, string> = {
+      pdf: 'application/pdf',
+      pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+      ppt: 'application/vnd.ms-powerpoint',
+      docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      doc: 'application/msword',
+    };
+    const ACCEPTED_MIME_TYPES = new Set(Object.values(EXT_MIME_MAP));
+
     let mimeType = file.type;
-    
+
     // mimeTypeの調整（拡張子ベースの補完）
-    if (!mimeType) {
+    // ブラウザ側で空値や application/octet-stream 等の不正な値が送られてきた場合も、
+    // 対応拡張子であれば拡張子ベースの値で補正する
+    if (!mimeType || !ACCEPTED_MIME_TYPES.has(mimeType)) {
       const ext = file.name.split('.').pop()?.toLowerCase();
-      if (ext === 'pdf') {
-        mimeType = 'application/pdf';
-      } else if (ext === 'pptx') {
-        mimeType = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
-      } else if (ext === 'ppt') {
-        mimeType = 'application/vnd.ms-powerpoint';
-      } else if (ext === 'docx') {
-        mimeType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
-      } else if (ext === 'doc') {
-        mimeType = 'application/msword';
+      const mappedMimeType = ext ? EXT_MIME_MAP[ext] : undefined;
+      if (mappedMimeType) {
+        mimeType = mappedMimeType;
       }
     }
 

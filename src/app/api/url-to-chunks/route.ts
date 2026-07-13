@@ -1,7 +1,111 @@
 import { GoogleGenAI } from "@google/genai";
 import { NextRequest, NextResponse } from "next/server";
+import dns from "node:dns";
+import net from "node:net";
 
 export const runtime = 'nodejs';
+
+class UnsafeUrlError extends Error {}
+
+const BLOCKED_HOSTNAMES = new Set(['localhost', 'metadata.google.internal']);
+
+// プライベート/ループバック/リンクローカル（169.254.169.254 等のクラウドメタデータを含む）を判定
+function isPrivateOrReservedIp(ip: string): boolean {
+  const type = net.isIP(ip);
+  if (type === 4) {
+    const [a, b] = ip.split('.').map(Number);
+    if (a === 127) return true; // ループバック
+    if (a === 10) return true; // プライベート
+    if (a === 172 && b >= 16 && b <= 31) return true; // プライベート
+    if (a === 192 && b === 168) return true; // プライベート
+    if (a === 169 && b === 254) return true; // リンクローカル（クラウドメタデータ含む）
+    if (a === 0) return true;
+    if (a >= 224) return true; // マルチキャスト/予約済み
+    return false;
+  }
+  if (type === 6) {
+    const lower = ip.toLowerCase();
+    if (lower === '::1') return true; // ループバック
+    if (lower.startsWith('fe8') || lower.startsWith('fe9') || lower.startsWith('fea') || lower.startsWith('feb')) return true; // リンクローカル fe80::/10
+    if (lower.startsWith('fc') || lower.startsWith('fd')) return true; // ユニークローカル fc00::/7
+    if (lower.startsWith('::ffff:')) {
+      const v4 = lower.substring('::ffff:'.length);
+      if (net.isIP(v4) === 4) return isPrivateOrReservedIp(v4);
+    }
+    return false;
+  }
+  return true; // 解釈不能なアドレスは拒否
+}
+
+// SSRF対策: プロトコル・ホスト名・DNS解決先IPを検証してから安全なURLを返す
+async function assertPublicUrl(urlString: string): Promise<URL> {
+  let parsed: URL;
+  try {
+    parsed = new URL(urlString);
+  } catch {
+    throw new UnsafeUrlError('URLの形式が不正です。');
+  }
+
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    throw new UnsafeUrlError('有効なURL（http:// または https:// で始まるもの）を指定してください。');
+  }
+
+  const hostname = parsed.hostname.toLowerCase();
+  if (BLOCKED_HOSTNAMES.has(hostname)) {
+    throw new UnsafeUrlError('指定されたホストへのアクセスは許可されていません。');
+  }
+
+  if (net.isIP(hostname)) {
+    if (isPrivateOrReservedIp(hostname)) {
+      throw new UnsafeUrlError('内部/予約済みIPアドレスへのアクセスは許可されていません。');
+    }
+    return parsed;
+  }
+
+  const addresses = await dns.promises.lookup(hostname, { all: true });
+  if (addresses.length === 0) {
+    throw new UnsafeUrlError('ホスト名を解決できませんでした。');
+  }
+  for (const { address } of addresses) {
+    if (isPrivateOrReservedIp(address)) {
+      throw new UnsafeUrlError('内部/予約済みIPアドレスへのアクセスは許可されていません。');
+    }
+  }
+
+  return parsed;
+}
+
+// リダイレクト先も毎回検証しながら安全にフェッチする
+async function safeFetchText(initialUrl: string, maxRedirects = 5): Promise<string> {
+  let currentUrl = initialUrl;
+
+  for (let i = 0; i <= maxRedirects; i++) {
+    const validated = await assertPublicUrl(currentUrl);
+    const response = await fetch(validated, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
+      },
+      redirect: 'manual',
+      next: { revalidate: 0 }
+    });
+
+    if (response.status >= 300 && response.status < 400) {
+      const location = response.headers.get('location');
+      if (!location) {
+        throw new Error(`リダイレクト応答（${response.status}）にLocationヘッダーがありませんでした。`);
+      }
+      currentUrl = new URL(location, validated).toString();
+      continue;
+    }
+
+    if (!response.ok) {
+      throw new Error(`HTTP error! status: ${response.status}`);
+    }
+    return await response.text();
+  }
+
+  throw new Error('リダイレクトの回数が上限を超えました。');
+}
 
 // 簡易的なHTMLタグ・不要部分の除去関数
 function cleanHtml(html: string): string {
@@ -34,30 +138,15 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (!url.startsWith('http://') && !url.startsWith('https://')) {
-      return NextResponse.json(
-        { error: '有効なURL（http:// または https:// で始まるもの）を指定してください。' },
-        { status: 400 }
-      );
-    }
-
-    // Webページの取得
+    // Webページの取得（SSRF対策: プロトコル・ホスト名・DNS解決先IPを検証してからフェッチ）
     let htmlText = '';
     try {
-      const fetchResponse = await fetch(url, {
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
-        },
-        next: { revalidate: 0 }
-      });
-      if (!fetchResponse.ok) {
-        throw new Error(`HTTP error! status: ${fetchResponse.status}`);
-      }
-      htmlText = await fetchResponse.text();
+      htmlText = await safeFetchText(url);
     } catch (fetchError) {
+      const status = fetchError instanceof UnsafeUrlError ? 400 : 500;
       return NextResponse.json(
         { error: `URLの取得に失敗しました: ${fetchError instanceof Error ? fetchError.message : 'ネットワークエラー'}` },
-        { status: 500 }
+        { status }
       );
     }
 
