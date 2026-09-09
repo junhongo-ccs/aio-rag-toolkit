@@ -32,7 +32,7 @@ export default function RagBuilderPage() {
     }
 
     setFileStatus('loading');
-    setFileMessage('');
+    setFileMessage(`ファイルを受け付けました。変換中...`);
     setFileChunkCount(null);
 
     const ext = file.name.split('.').pop()?.toLowerCase();
@@ -46,16 +46,42 @@ export default function RagBuilderPage() {
     }
 
     try {
+      if (isExcel) {
+        const [{ parseExcelToQARowsInBrowser }, { generateSingleMarkdown }] = await Promise.all([
+          import('@/lib/excel-browser'),
+          import('@/lib/chunk'),
+        ]);
+        const rows = parseExcelToQARowsInBrowser(await file.arrayBuffer());
+
+        if (rows.length === 0) {
+          throw new Error('有効なQ&A行が見つかりませんでした。列名(質問・回答)や中身をご確認ください。');
+        }
+
+        const markdownContent = generateSingleMarkdown(rows);
+        const baseName = file.name.replace(/\.[^.]+$/, '') || 'chunks';
+        const blob = new Blob([markdownContent], { type: 'text/markdown; charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `${baseName}.md`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+
+        setFileChunkCount(rows.length);
+        setFileStatus('success');
+        setFileMessage('変換が完了しました。Markdownファイルをダウンロードしました。');
+        return;
+      }
+
       const formData = new FormData();
       formData.append('file', file);
       if (fileCategory) {
         formData.append('category', fileCategory);
       }
 
-      // エンドポイントの自動切り替え
-      const endpoint = isExcel ? '/api/excel-to-chunks' : '/api/document-to-chunks';
-
-      const response = await fetch(endpoint, {
+      const response = await fetch('/api/document-to-chunks', {
         method: 'POST',
         body: formData,
       });
@@ -229,7 +255,20 @@ export default function RagBuilderPage() {
                   type="file"
                   accept=".xlsx,.xls,.pptx,.ppt,.pdf,.docx,.doc"
                   className="hidden"
-                  onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+                  onChange={(e) => {
+                    const nextFile = e.target.files?.[0] ?? null;
+                    setFile(nextFile);
+                    setFileChunkCount(null);
+
+                    if (!nextFile) {
+                      setFileStatus('idle');
+                      setFileMessage('');
+                      return;
+                    }
+
+                    setFileStatus('success');
+                    setFileMessage(`ファイルを受け付けました: ${nextFile.name}`);
+                  }}
                 />
               </label>
 
@@ -249,7 +288,7 @@ export default function RagBuilderPage() {
                   ファイルの自動判定と最適化
                 </p>
                 <ul className="list-disc pl-5 space-y-1">
-                  <li><strong>Excel (.xlsx / .xls)</strong>: Q&Aリストを高速でローカル抽出します。</li>
+                  <li><strong>Excel (.xlsx / .xls)</strong>: ブラウザ内でQ&Aリストを抽出します（ファイルはサーバーへ送信されません）。</li>
                   <li><strong>パワポ (.pptx / .ppt)</strong>: スライドのタイトルと詳細情報をGemini AIが美しく見出し分割します。</li>
                   <li><strong>PDF / Word (.pdf / .docx)</strong>: 複雑なレイアウトから不要なノイズを除去し、トピック毎に最適構造化します。</li>
                 </ul>
@@ -260,19 +299,39 @@ export default function RagBuilderPage() {
                 disabled={fileStatus === 'loading'}
                 className="rounded-md bg-brand-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {fileStatus === 'loading' ? '変換中...' : '変換してMarkdownをダウンロード'}
+                {fileStatus === 'loading'
+                  ? 'ファイルを受け取りました。変換中...'
+                  : '変換してMarkdownをダウンロード'}
               </button>
 
               {fileMessage && (
-                <p
-                  className={`text-sm ${
-                    fileStatus === 'error' ? 'text-red-600' : 'text-emerald-600'
+                <div
+                  className={`inline-flex flex-wrap items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-medium ${
+                    fileStatus === 'error'
+                      ? 'border-red-200 bg-red-50 text-red-700'
+                      : fileStatus === 'loading'
+                        ? 'border-amber-200 bg-amber-50 text-amber-700'
+                        : 'border-emerald-200 bg-emerald-50 text-emerald-700'
                   }`}
                 >
-                  {fileStatus === 'success' ? '✅ ' : '⚠️ '}
-                  {fileMessage}
-                  {fileChunkCount !== null && `(${fileChunkCount}個のトピックを1つのMarkdownに統合)`}
-                </p>
+                  <span
+                    className={`inline-flex h-5 w-5 items-center justify-center rounded-full text-[11px] font-bold ${
+                      fileStatus === 'error'
+                        ? 'bg-red-100 text-red-700'
+                        : fileStatus === 'loading'
+                          ? 'bg-amber-100 text-amber-700'
+                          : 'bg-emerald-100 text-emerald-700'
+                    }`}
+                  >
+                    {fileStatus === 'error' ? '!' : '✓'}
+                  </span>
+                  <span>{fileMessage}</span>
+                  {fileChunkCount !== null && fileStatus !== 'error' && (
+                    <span className="rounded-full bg-white/80 px-2 py-0.5 text-xs font-semibold">
+                      {fileChunkCount}件
+                    </span>
+                  )}
+                </div>
               )}
             </form>
           </div>

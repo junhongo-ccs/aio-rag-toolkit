@@ -10,7 +10,7 @@ AIO（Answer Engine Optimization: 生成AI検索・回答エンジン最適化�
 DifyなどのRAGツールにインポートする際、**「見出し（Heading）で分割」**機能で最も美しく高精度にチャンク化されるMarkdown（.md）を自動構築します。
 
 *   **📄 ファイルからの一括高速変換**
-    *   **Excel (.xlsx / .xls)**: 膨大なQ&Aリストやナレッジデータシートを、ローカルで瞬時に解析して統合Markdownへ落とし込みます。
+    *   **Excel (.xlsx / .xls)**: ブラウザ内で解析し、サーバーへアップロードせずに統合Markdownへ変換します。
     *   **PowerPoint (.pptx / .ppt)**: スライド構造、ビジュアルレイアウトを Gemini 3.5-Flash が解析。スライド単位の美しい階層見出し（`##`）に整理します。
     *   **PDF / Word (.pdf / .docx / .doc)**: 表、箇条書き、複雑な段組から不要なヘッダー・フッターやページ番号を排除し、RAGに最適なナレッジ表現としてリライト・最適化します。
 *   **🌐 URLからクロール＆AIクレンジング**
@@ -62,6 +62,18 @@ Google AI Overviews (旧SGE)、Perplexity、ChatGPT、Claudeなどの回答エ�
 ├── package.json              # 依存パッケージ管理
 └── .env.example              # 環境変数設定サンプル
 ```
+
+---
+
+## 🌐 公開URL
+
+本番環境は Render で公開しています。インストール不要で、以下のURLから利用できます。
+
+https://aio-rag-toolkit.onrender.com/
+
+RAG用のファイル変換画面は [こちら](https://aio-rag-toolkit.onrender.com/rag) です。
+
+ローカルで開発・動作確認する場合は、以降のセットアップ手順を使用してください。
 
 ---
 

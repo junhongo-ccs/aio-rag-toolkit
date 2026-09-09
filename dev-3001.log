@@ -1,0 +1,26 @@
+
+> aio-rag-toolkit@0.1.0 dev
+> next dev -p 3000 -H 0.0.0.0 -p 3001 -H 0.0.0.0
+
+  ▲ Next.js 14.2.5
+  - Local:        http://localhost:3001
+  - Network:      http://0.0.0.0:3001
+  - Environments: .env
+
+ ✓ Starting...
+ ✓ Ready in 3.7s
+ ○ Compiling /rag ...
+ ✓ Compiled /rag in 6.5s (533 modules)
+ GET /rag 200 in 7417ms
+ ✓ Compiled in 769ms (274 modules)
+ ○ Compiling / ...
+ ✓ Compiled / in 657ms (536 modules)
+ GET / 200 in 952ms
+ ○ Compiling /api/excel-to-chunks ...
+ ✓ Compiled /api/excel-to-chunks in 982ms (308 modules)
+ POST /api/excel-to-chunks 500 in 1226ms
+ POST /api/excel-to-chunks 200 in 23ms
+ POST /api/excel-to-chunks 200 in 24ms
+ ✓ Compiled in 759ms (550 modules)
+ ✓ Compiled in 442ms (550 modules)
+ ✓ Compiled in 370ms (550 modules)
