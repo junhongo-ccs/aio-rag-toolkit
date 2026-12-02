@@ -32,7 +32,7 @@ Google AI Overviews (旧SGE)、Perplexity、ChatGPT、Claudeなどの回答エ�
 
 ## 🛠️ 技術スタック
 
-*   **フロントエンド**: React (TypeScript) / Next.js 15+ (App Router)
+*   **フロントエンド**: React 18 (TypeScript) / Next.js 14 (App Router)
 *   **スタイリング**: Tailwind CSS (デザイン最適化、8pxグリッド、高コントラスト・モダンデザイン)
 *   **AIエンジン**: Google GenAI SDK (`@google/genai` - Gemini 3.5-Flash搭載)
 *   **アニメーション**: `motion/react` (Framer Motion)
